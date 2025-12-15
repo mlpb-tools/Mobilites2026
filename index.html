@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Écosystème Mobilité & International - Mission Locale Pays Basque</title>
+    <link href="https://fonts.googleapis.com/css2?family=Muli:wght@300;400;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Palette officielle MLPB */
+            --ml-orange: #f39200;
+            --ml-vert: #95c11f;
+            --ml-bleu: #2897d5;
+            --ml-rose: #d60b52;
+            --ml-violet: #a3195b;
+            --ml-rouge: #9f3d3f;
+            --ml-noir: #171718;
+            
+            /* Couleurs d'interface */
+            --bg-dark: #171718;
+            --bg-card: rgba(255, 255, 255, 0.05);
+            --text-light: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.7);
+            --accent-glow: rgba(40, 151, 213, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Muli', Arial, sans-serif;
+            background: var(--ml-noir);
+            color: var(--text-light);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.03;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+            z-index: 1000;
+        }
+
+        header {
+            text-align: center;
+            padding: 3rem 2rem 2rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--ml-bleu) 0%, var(--ml-orange) 50%, var(--ml-rose) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .tagline {
+            margin-top: 1rem;
+            font-style: italic;
+            color: var(--ml-orange);
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .ecosystem-container {
+            position: relative;
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+            min-height: 80vh;
+        }
+
+        svg.connections {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .connection-line {
+            stroke: var(--ml-bleu);
+            stroke-width: 2;
+            fill: none;
+            opacity: 0.2;
+            stroke-dasharray: 5, 5;
+            animation: dashAnimation 20s linear infinite;
+        }
+
+        @keyframes dashAnimation {
+            to {
+                stroke-dashoffset: -100;
+            }
+        }
+
+        .nodes-grid {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            z-index: 1;
+        }
+
+        .node {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 2rem;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .node::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, var(--node-color), transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .node:hover::before {
+            opacity: 1;
+        }
+
+        .node:hover {
+            transform: translateY(-8px) scale(1.02);
+            border-color: var(--node-color);
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5),
+                        0 0 40px var(--node-glow);
+        }
+
+        .node-icon {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            filter: drop-shadow(0 0 20px var(--node-glow));
+        }
+
+        .node-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--node-color);
+        }
+
+        .node-description {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        .node-stats {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.5rem 1rem;
+            border-radius: 12px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-number {
+            color: var(--node-color);
+            font-size: 1.2rem;
+            font-weight: 700;
+        }
+
+        /* Color schemes for different nodes - Palette officielle MLPB */
+        .node[data-type="philosophie"] {
+            --node-color: #2897d5;
+            --node-glow: rgba(40, 151, 213, 0.4);
+        }
+
+        .node[data-type="bilan"] {
+            --node-color: #f39200;
+            --node-glow: rgba(243, 146, 0, 0.4);
+        }
+
+        .node[data-type="cap2026"] {
+            --node-color: #a3195b;
+            --node-glow: rgba(163, 25, 91, 0.4);
+        }
+
+        .node[data-type="mobint"] {
+            --node-color: #2897d5;
+            --node-glow: rgba(40, 151, 213, 0.4);
+        }
+
+        .node[data-type="moblocale"] {
+            --node-color: #f39200;
+            --node-glow: rgba(243, 146, 0, 0.4);
+        }
+
+        .node[data-type="projets"] {
+            --node-color: #d60b52;
+            --node-glow: rgba(214, 11, 82, 0.4);
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(10, 22, 40, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            padding: 2rem;
+            overflow-y: auto;
+            animation: fadeIn 0.3s;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, var(--bg-card) 0%, #0f1e33 100%);
+            border-radius: 24px;
+            max-width: 1200px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 3rem;
+            position: relative;
+            border: 2px solid var(--node-color);
+            box-shadow: 0 30px 90px rgba(0, 0, 0, 0.7),
+                        0 0 60px var(--node-glow);
+            animation: slideUp 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: var(--text-light);
+            font-size: 1.5rem;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .modal-close:hover {
+            background: #d60b52;
+            transform: rotate(90deg);
+        }
+
+        .modal-header {
+            margin-bottom: 2rem;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 1.5rem;
+        }
+
+        .modal-title {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--node-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .modal-subtitle {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+        }
+
+        .detail-section {
+            margin-bottom: 2rem;
+        }
+
+        .detail-section h3 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--node-color);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .detail-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s;
+        }
+
+        .detail-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--node-color);
+            transform: translateY(-4px);
+        }
+
+        .detail-card h4 {
+            color: var(--node-color);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .detail-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .detail-list li {
+            padding: 0.5rem 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+        }
+
+        .detail-list li:last-child {
+            border-bottom: none;
+        }
+
+        .highlight-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--node-color);
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        .flow-diagram {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 1.5rem 0;
+            flex-wrap: wrap;
+        }
+
+        .flow-step {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            border-radius: 12px;
+            flex: 1;
+            min-width: 200px;
+            border: 2px solid var(--node-color);
+            position: relative;
+        }
+
+        .flow-step::after {
+            content: '→';
+            position: absolute;
+            right: -1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5rem;
+            color: var(--node-color);
+        }
+
+        .flow-step:last-child::after {
+            display: none;
+        }
+
+        .flow-number {
+            background: var(--node-color);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+
+        .petal-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .petal {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+            padding: 2rem;
+            border-radius: 20px;
+            border: 2px solid;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .petal::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, var(--petal-color) 0%, transparent 70%);
+            opacity: 0.1;
+            pointer-events: none;
+        }
+
+        .petal[data-project="baserriberri"] {
+            --petal-color: #9f3d3f;
+            border-color: #9f3d3f;
+        }
+
+        .petal[data-project="lanean"] {
+            --petal-color: #f39200;
+            border-color: #f39200;
+        }
+
+        .petal[data-project="roaming"] {
+            --petal-color: #2897d5;
+            border-color: #2897d5;
+        }
+
+        .petal[data-project="ls4you"] {
+            --petal-color: #95c11f;
+            border-color: #95c11f;
+        }
+
+        .petal h4 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--petal-color);
+            margin-bottom: 1rem;
+        }
+
+        .petal-info {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .petal-badge {
+            background: var(--petal-color);
+            color: white;
+            padding: 0.4rem 0.8rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: inline-block;
+            width: fit-content;
+        }
+
+        @media (max-width: 768px) {
+            .nodes-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .flow-diagram {
+                flex-direction: column;
+            }
+
+            .flow-step::after {
+                display: none;
+            }
+
+            .modal-content {
+                padding: 2rem 1.5rem;
+            }
+        }
+
+        .legend {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .legend h3 {
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: var(--text-light);
+        }
+
+        .legend-items {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="grain"></div>
+
+    <header>
+        <h1>Écosystème Mobilité & International</h1>
+        <div class="subtitle">Mission Locale Pays Basque · Bilan 2025 & Perspectives 2026</div>
+        <div class="tagline">« Du déplacement… à la projection de soi »</div>
+    </header>
+
+    <div class="ecosystem-container">
+        <svg class="connections" id="connectionsCanvas"></svg>
+        
+        <div class="nodes-grid">
+            <!-- Node 1: Philosophie -->
+            <div class="node" data-type="philosophie" data-node="1">
+                <div class="node-icon">🧭</div>
+                <div class="node-title">Philosophie</div>
+                <div class="node-description">Une approche transversale en 3 piliers pour accompagner les jeunes vers l'autonomie et la projection de soi</div>
+                <div class="node-stats">
+                    <div class="stat"><span class="stat-number">3</span> Piliers</div>
+                    <div class="stat"><span class="stat-number">∞</span> Impacts</div>
+                </div>
+            </div>
+
+            <!-- Node 2: Bilan 2025 -->
+            <div class="node" data-type="bilan" data-node="2">
+                <div class="node-icon">📊</div>
+                <div class="node-title">Bilan 2025</div>
+                <div class="node-description">Résultats quantitatifs et qualitatifs d'une année marquée par l'excellence</div>
+                <div class="node-stats">
+                    <div class="stat"><span class="stat-number">268</span> Jeunes</div>
+                    <div class="stat"><span class="stat-number">50</span> Mobilités</div>
+                    <div class="stat"><span class="stat-number">59</span> Animations</div>
+                </div>
+            </div>
+
+            <!-- Node 3: CAP 2026 -->
+            <div class="node" data-type="cap2026" data-node="3">
+                <div class="node-icon">🚀</div>
+                <div class="node-title">CAP 2026</div>
+                <div class="node-description">Changement d'échelle : vers une culture commune de la mobilité</div>
+                <div class="node-stats">
+                    <div class="stat"><span class="stat-number">4</span> Étapes</div>
+                    <div class="stat"><span class="stat-number">40</span> Mobilités visées</div>
+                </div>
+            </div>
+
+            <!-- Node 4: Mobilité Internationale -->
+            <div class="node" data-type="mobint" data-node="4">
+                <div class="node-icon">✈️</div>
+                <div class="node-title">Mobilité Internationale</div>
+                <div class="node-description">Du repérage à la valorisation : l'alliance entre le Hub MLPB et l'opérateur technique</div>
+                <div class="node-stats">
+                    <div class="stat">Appli ROAMING</div>
+                    <div class="stat">Pistes Solidaires</div>
+                </div>
+            </div>
+
+            <!-- Node 5: Mobilité Locale -->
+            <div class="node" data-type="moblocale" data-node="5">
+                <div class="node-icon">🚗</div>
+                <div class="node-title">Mobilité Locale</div>
+                <div class="node-description">Chaîne d'accompagnement pour lever les freins au permis et aux déplacements quotidiens</div>
+                <div class="node-stats">
+                    <div class="stat"><span class="stat-number">4</span> Territoires</div>
+                    <div class="stat">Aides Permis</div>
+                </div>
+            </div>
+
+            <!-- Node 6: Projets Européens -->
+            <div class="node" data-type="projets" data-node="6">
+                <div class="node-icon">🌸</div>
+                <div class="node-title">Projets Européens</div>
+                <div class="node-description">La marguerite : 4 pétales de projets coordonnés pour un impact territorial</div>
+                <div class="node-stats">
+                    <div class="stat"><span class="stat-number">4</span> Projets</div>
+                    <div class="stat">Multi-financements</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="legend">
+            <h3>🔍 Guide de navigation</h3>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2897d5;"></div>
+                    <span>Philosophie & Mobilité internationale</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #f39200;"></div>
+                    <span>Résultats & Mobilité locale</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #95c11f;"></div>
+                    <span>Actions terrain</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #a3195b;"></div>
+                    <span>Cap 2026</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #d60b52;"></div>
+                    <span>Projets européens</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal" id="modal-philosophie" style="--node-color: #2897d5; --node-glow: rgba(40, 151, 213, 0.4);">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('philosophie')">×</button>
+            <div class="modal-header">
+                <div class="modal-title">🧭 La Philosophie : Plus qu'un déplacement</div>
+                <div class="modal-subtitle">L'approche transversale de la Mission Locale</div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🎯 Les 3 Piliers d'intervention</h3>
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>🚗 Mobilité Locale / Emploi</h4>
+                        <p>Pour l'insertion immédiate</p>
+                        <ul class="detail-list">
+                            <li>Accès au permis de conduire</li>
+                            <li>Solutions de déplacement quotidien</li>
+                            <li>Levée des freins matériels</li>
+                        </ul>
+                    </div>
+                    <div class="detail-card">
+                        <h4>🧭 Mobilité d'Exploration</h4>
+                        <p>Pour découvrir et s'ouvrir</p>
+                        <ul class="detail-list">
+                            <li>Ateliers "Aventure"</li>
+                            <li>Actions de découverte territoriale</li>
+                            <li>Flashmobs et événements</li>
+                        </ul>
+                    </div>
+                    <div class="detail-card">
+                        <h4>✈️ Mobilité Internationale</h4>
+                        <p>Pour grandir et se dépasser</p>
+                        <ul class="detail-list">
+                            <li>Take Off Pro</li>
+                            <li>Youth Exchanges</li>
+                            <li>Corps Européen de Solidarité</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>💡 Les Impacts sur les Soft Skills</h3>
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>Autonomie & Confiance en soi</h4>
+                        <p>Développement de la capacité à agir de manière indépendante</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Citoyenneté & Capacité de choix</h4>
+                        <p>Conscience de son rôle dans la société et pouvoir décisionnel</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Définition du projet professionnel</h4>
+                        <p>Clarification des objectifs et du parcours de vie</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <p style="text-align: center; font-style: italic; color: var(--ml-orange); font-size: 1.3rem; margin-top: 2rem;">
+                    "Il ne faut pas confondre 'bouger pour aller au travail' et 'bouger pour travailler sur soi'"
+                </p>
+            </div>
+
+            <div class="detail-section">
+                <h3>🔗 L'Écosystème au Service de l'Accompagnement</h3>
+                <div style="background: linear-gradient(135deg, rgba(40, 151, 213, 0.1) 0%, rgba(243, 146, 0, 0.1) 100%); padding: 2rem; border-radius: 16px; border: 2px solid rgba(255, 255, 255, 0.1);">
+                    
+                    <!-- Centre : L'accompagnement -->
+                    <div style="text-align: center; margin-bottom: 2rem;">
+                        <div style="background: var(--bg-primary); border: 3px solid #95c11f; border-radius: 20px; padding: 1.5rem; display: inline-block; box-shadow: 0 8px 32px rgba(149, 193, 31, 0.3);">
+                            <h4 style="color: #95c11f; font-size: 1.4rem; margin: 0;">🎯 L'ACCOMPAGNEMENT DU JEUNE</h4>
+                            <p style="margin: 0.5rem 0 0 0; color: var(--text-muted);">Mobilité Locale + Mobilité Internationale</p>
+                        </div>
+                    </div>
+
+                    <!-- Flèche descendante -->
+                    <div style="text-align: center; margin: 1rem 0;">
+                        <div style="font-size: 2rem; color: #95c11f;">↓</div>
+                    </div>
+
+                    <!-- Outils déployés -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 2rem;">
+                        <div style="background: rgba(40, 151, 213, 0.1); padding: 1.5rem; border-radius: 12px; border: 2px solid #2897d5;">
+                            <h5 style="color: #2897d5; margin: 0 0 0.5rem 0;">🧭 Mobilité Locale</h5>
+                            <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.95rem; line-height: 1.8;">
+                                <li>Diag Mobilités 360°</li>
+                                <li>Webinaires "Je me déplace"</li>
+                                <li>Ateliers Code & Conduite</li>
+                            </ul>
+                        </div>
+                        <div style="background: rgba(243, 146, 0, 0.1); padding: 1.5rem; border-radius: 12px; border: 2px solid #f39200;">
+                            <h5 style="color: #f39200; margin: 0 0 0.5rem 0;">✈️ Mobilité Internationale</h5>
+                            <ul style="margin: 0; padding-left: 1.2rem; font-size: 0.95rem; line-height: 1.8;">
+                                <li>Boarding Pass (diagnostic)</li>
+                                <li>Appli Roaming (FSE+)</li>
+                                <li>Webinaires mobilité internationale</li>
+                                <li>Budget Baserriberri (transition)</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Flèche descendante -->
+                    <div style="text-align: center; margin: 1rem 0;">
+                        <div style="font-size: 2rem; color: #95c11f;">↓</div>
+                    </div>
+
+                    <!-- Infrastructure de soutien -->
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div style="background: rgba(163, 25, 91, 0.1); padding: 1.5rem; border-radius: 12px; border: 2px solid #a3195b;">
+                            <h5 style="color: #a3195b; margin: 0 0 0.5rem 0;">📍 Relais Territoriaux</h5>
+                            <p style="margin: 0; font-size: 0.95rem; line-height: 1.6;">
+                                Maillage de proximité pour assurer la diffusion et l'appropriation sur tous les territoires (BAB, Sud PB, PB Intérieur)
+                            </p>
+                        </div>
+                        <div style="background: rgba(214, 11, 82, 0.1); padding: 1.5rem; border-radius: 12px; border: 2px solid #d60b52;">
+                            <h5 style="color: #d60b52; margin: 0 0 0.5rem 0;">🌸 Projets Européens</h5>
+                            <p style="margin: 0; font-size: 0.95rem; line-height: 1.6;">
+                                Levier de financement pour innover, outiller et former (ROAMING, LS4YOU, LANEAN, Baserriberri)
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Message de synthèse -->
+                    <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(149, 193, 31, 0.1); border-radius: 12px; border-left: 4px solid #95c11f; text-align: center;">
+                        <p style="margin: 0; font-style: italic; color: var(--text-light); font-size: 1.1rem;">
+                            💡 <strong>Objectif CAP 2026 :</strong> Passer d'une expertise dédiée à une culture commune de la mobilité partagée par tous les conseillers
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-bilan" style="--node-color: #f39200; --node-glow: rgba(243, 146, 0, 0.4);">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('bilan')">×</button>
+            <div class="modal-header">
+                <div class="modal-title">📊 Bilan 2025 : L'Impact</div>
+                <div class="modal-subtitle">Des résultats quantitatifs et qualitatifs d'une année marquée par l'excellence</div>
+            </div>
+
+            <div class="detail-section">
+                <div style="background: linear-gradient(135deg, rgba(243, 146, 0, 0.2) 0%, rgba(149, 193, 31, 0.2) 100%); padding: 2rem; border-radius: 16px; border: 2px solid rgba(243, 146, 0, 0.5); margin-bottom: 2rem;">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; text-align: center;">
+                        <div>
+                            <div style="font-size: 3.5rem; font-weight: 700; color: #f39200; margin-bottom: 0.5rem;">268</div>
+                            <h4 style="color: var(--text-light); margin: 0; font-size: 1.2rem;">Jeunes</h4>
+                        </div>
+                        <div>
+                            <div style="font-size: 3.5rem; font-weight: 700; color: #95c11f; margin-bottom: 0.5rem;">50</div>
+                            <h4 style="color: var(--text-light); margin: 0; font-size: 1.2rem;">Mobilités</h4>
+                        </div>
+                        <div>
+                            <div style="font-size: 3.5rem; font-weight: 700; color: #2897d5; margin-bottom: 0.5rem;">59</div>
+                            <h4 style="color: var(--text-light); margin: 0; font-size: 1.2rem;">Animations</h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🎯 Animation Territoriale — 59 actions</h3>
+                <p style="color: var(--text-muted); margin-bottom: 2rem;">Carte interactive MLPB des ateliers et événements déployés sur le territoire</p>
+                
+                <div class="detail-grid">
+                    <div class="detail-card" style="border-color: #2897d5;">
+                        <h4>📍 Je me déplace</h4>
+                        <div class="highlight-number" style="color: #2897d5;">24</div>
+                        <p>Ateliers dédiés à la mobilité quotidienne et aux déplacements locaux</p>
+                    </div>
+                    
+                    <div class="detail-card" style="border-color: #f39200;">
+                        <h4>📍 Mobilité internationale</h4>
+                        <div class="highlight-number" style="color: #f39200;">10</div>
+                        <p>Ateliers de préparation et d'information sur les projets internationaux</p>
+                    </div>
+                    
+                    <div class="detail-card" style="border-color: #d60b52;">
+                        <h4>🎭 Flashmobs</h4>
+                        <div class="highlight-number" style="color: #d60b52;">3</div>
+                        <p>Actions créatives et collectives pour mobiliser et dynamiser les jeunes</p>
+                    </div>
+                    
+                    <div class="detail-card" style="border-color: #95c11f;">
+                        <h4>🌄 Je pars à l'aventure</h4>
+                        <div class="highlight-number" style="color: #95c11f;">5</div>
+                        <p>Ateliers découverte et mobilité d'exploration</p>
+                    </div>
+                    
+                    <div class="detail-card" style="border-color: #a3195b;">
+                        <h4>💬 Je parle une autre langue</h4>
+                        <div class="highlight-number" style="color: #a3195b;">4</div>
+                        <p>Ateliers linguistiques pour préparer les mobilités internationales</p>
+                    </div>
+                    
+                    <div class="detail-card" style="border-color: #9f3d3f;">
+                        <h4>🎥 Capsules vidéos</h4>
+                        <div class="highlight-number" style="color: #9f3d3f;">8</div>
+                        <p>Productions créatives audiovisuelles réalisées par et avec les jeunes</p>
+                    </div>
+                    
+                    <div class="detail-card" style="border-color: #2897d5;">
+                        <h4>🚗 Je me prépare à conduire</h4>
+                        <div class="highlight-number" style="color: #2897d5;">2</div>
+                        <p>Ateliers "Permis/Conduite" pour lever les freins à la mobilité locale</p>
+                    </div>
+                    
+                    <div class="detail-card" style="border-color: #f39200;">
+                        <h4>🎪 Événements extérieurs</h4>
+                        <div class="highlight-number" style="color: #f39200;">3</div>
+                        <p>E2C · Café emploi · Forum de l'immersion</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-cap2026" style="--node-color: #a3195b; --node-glow: rgba(163, 25, 91, 0.4);">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('cap2026')">×</button>
+            <div class="modal-header">
+                <div class="modal-title">🚀 CAP 2026 : Changement d'Échelle (Mobilité internationale)</div>
+                <div class="modal-subtitle">Diffuser l'expertise mobilité à l'ensemble de la structure</div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🎯 Le Défi</h3>
+                <div style="background: rgba(255, 255, 255, 0.05); padding: 2rem; border-radius: 16px; border: 2px solid var(--node-color); text-align: center;">
+                    <p style="font-size: 1.3rem; line-height: 1.8;">
+                        Passer d'une <strong style="color: #f39200;">"équipe experte dédiée"</strong><br>
+                        à une <strong style="color: #95c11f;">"culture commune de la mobilité"</strong><br>
+                        partagée par tous les conseillers
+                    </p>
+                    <p style="margin-top: 1.5rem; color: var(--text-muted);">Avec l'appui technique de Pistes Solidaires pour le volet Mobilité internationale</p>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🔄 Le Nouveau Parcours du Jeune (2026)</h3>
+                <div class="flow-diagram" style="flex-direction: column;">
+                    <div class="flow-step" style="width: 100%;">
+                        <div class="flow-number">1</div>
+                        <h4>🕵️ Repérage & Diagnostic</h4>
+                        <p><strong>Interne MLPB</strong></p>
+                        <ul class="detail-list">
+                            <li>Assuré directement par les Conseillers</li>
+                            <li><strong>Objectif:</strong> Repérer, évaluer, orienter grâce aux deux pas à pas "Diagnostic Mobilité"</li>
+                        </ul>
+                    </div>
+                    <div class="flow-step" style="width: 100%;">
+                        <div class="flow-number">2</div>
+                        <h4>📢 Information</h4>
+                        <p><strong>Format Webinaire</strong></p>
+                        <ul class="detail-list">
+                            <li>Porté par toi-même + Service Civique + Référents territoire</li>
+                            <li>Préparation au départ</li>
+                            <li>Ateliers linguistiques</li>
+                            <li>Mise en lien sur les offres (Take Off Pro, Youth Exchanges, CES...)</li>
+                        </ul>
+                    </div>
+                    <div class="flow-step" style="width: 100%;">
+                        <div class="flow-number">3</div>
+                        <h4>✈️ Mobilité</h4>
+                        <p><strong>Accompagnement continu</strong></p>
+                        <ul class="detail-list">
+                            <li>Suivi pendant l'expérience internationale</li>
+                            <li>Support opérateur technique (Pistes Solidaires)</li>
+                        </ul>
+                    </div>
+                    <div class="flow-step" style="width: 100%;">
+                        <div class="flow-number">4</div>
+                        <h4>🏆 Valorisation</h4>
+                        <p><strong>Retour et capitalisation</strong></p>
+                        <ul class="detail-list">
+                            <li>Approche par compétences (outil LS4YOU)</li>
+                            <li>Capitalisation pour l'insertion professionnelle</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>📱 Outils & Objectifs</h3>
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>Formation</h4>
+                        <p>Déploiement de l'application <strong style="color: var(--node-color);">ROAMING</strong></p>
+                        <p style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--text-muted);">Fin février 2026 · Professionnalisation des conseillers</p>
+                    </div>
+                    <div class="detail-card">
+                        <div class="highlight-number">40</div>
+                        <h4>Mobilités de jeunes visées</h4>
+                        <p>Objectif quantitatif pour 2026</p>
+                    </div>
+                    <div class="detail-card">
+                        <div class="highlight-number">2</div>
+                        <h4>Mobilités Staff</h4>
+                        <p>Professionnels en formation au Portugal</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-mobint" style="--node-color: #2897d5; --node-glow: rgba(40, 151, 213, 0.4);">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('mobint')">×</button>
+            <div class="modal-header">
+                <div class="modal-title">✈️ Mobilité Internationale</div>
+                <div class="modal-subtitle">Accompagner les jeunes de la préparation à la valorisation</div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🧭 Le Parcours en 3 Étapes Clés</h3>
+                <div class="flow-diagram" style="flex-direction: column;">
+                    <div class="flow-step" style="width: 100%; border-color: #2897d5;">
+                        <div class="flow-number" style="background: #2897d5;">1</div>
+                        <h4>Avant le Départ : La Préparation</h4>
+                        <ul class="detail-list">
+                            <li><strong>Inspirer et déconstruire les freins</strong> - Mettre en avant les bénéfices et dépasser les stéréotypes limitants</li>
+                            <li><strong>Co-construire un plan de route</strong> - Identifier le profil, choisir les dispositifs adaptés et planifier</li>
+                            <li><strong>Sécuriser le projet</strong> - Anticiper les imprévus avec une "boîte à outils" et impliquer la famille</li>
+                        </ul>
+                    </div>
+                    <div class="flow-step" style="width: 100%; border-color: #f39200;">
+                        <div class="flow-number" style="background: #f39200;">2</div>
+                        <h4>Pendant la Mobilité : L'Accompagnement</h4>
+                        <ul class="detail-list">
+                            <li><strong>Maintenir le lien à distance</strong> - Suivi régulier et efficace via les bons canaux de communication</li>
+                            <li><strong>Ajuster le parcours et prévenir les ruptures</strong> - Identifier les signaux d'alerte pour réorienter si nécessaire</li>
+                        </ul>
+                    </div>
+                    <div class="flow-step" style="width: 100%; border-color: #95c11f;">
+                        <div class="flow-number" style="background: #95c11f;">3</div>
+                        <h4>Après la Mobilité : La Valorisation</h4>
+                        <ul class="detail-list">
+                            <li><strong>Mener l'entretien de retour</strong> - Débriefer l'expérience vécue pour analyser les émotions et les acquis</li>
+                            <li><strong>Transformer l'expérience en atout</strong> - Aider à traduire les nouvelles compétences sur un CV ou via des badges</li>
+                            <li><strong>Encourager le témoignage</strong> - Construire un récit inspirant pour motiver d'autres jeunes</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🛠️ Outils & Ressources</h3>
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>🎯 Outil Boarding Pass</h4>
+                        <p>Diagnostic interactif des freins et détection de l'envie de mobilité</p>
+                        <a href="https://mlpb-tools.github.io/Boardingpass/" target="_blank" style="display: inline-block; margin-top: 1rem; padding: 0.5rem 1rem; background: var(--node-color); color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">Accéder à l'outil</a>
+                    </div>
+                    <div class="detail-card">
+                        <h4>📢 Webinaire Mobilité</h4>
+                        <p>Présentation des possibles et confirmation de l'intention de départ</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>📚 Catalogue d'Offres</h4>
+                        <p>Sélection du programme adapté (Take Off Pro, CES, Échanges...)</p>
+                        <a href="https://mlpb-tools.github.io/Catalogue-/" target="_blank" style="display: inline-block; margin-top: 1rem; padding: 0.5rem 1rem; background: var(--node-color); color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">Consulter le catalogue</a>
+                    </div>
+                    <div class="detail-card">
+                        <h4>📱 Appli ROAMING (FSE+)</h4>
+                        <p>Formation et outillage des conseillers pour aborder la mobilité internationale</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🌍 Programmes de Mobilité Disponibles</h3>
+                <div class="petal-grid">
+                    <div class="petal" data-project="roaming">
+                        <h4>🌐 Échange de Jeunes (Erasmus+)</h4>
+                        <div class="petal-info">
+                            <div class="petal-badge">5-21 jours · 18-30 ans</div>
+                            <p><strong>Format :</strong> Groupe (5 jeunes/pays)</p>
+                            <p><strong>Objectif :</strong> Rencontrer et partager avec 6-7 pays différents</p>
+                            <p><strong>Financement :</strong> Tout inclus (logement, alimentation, transports)</p>
+                            <p style="margin-top: 0.5rem; font-size: 0.9rem;">✓ Aides CEJ, PACEA, ARE maintenues</p>
+                        </div>
+                    </div>
+
+                    <div class="petal" data-project="ls4you">
+                        <h4>❤️ Corps Européen de Solidarité (CES)</h4>
+                        <div class="petal-info">
+                            <div class="petal-badge">2-12 mois · 18-30 ans</div>
+                            <p><strong>Format :</strong> Individuel ou collectif</p>
+                            <p><strong>Objectif :</strong> S'engager pour une cause en Europe et au-delà</p>
+                            <p><strong>Financement :</strong> Tout inclus + argent de poche variable</p>
+                            <p style="margin-top: 0.5rem; font-size: 0.9rem;">⚠️ Frais d'inscription ~50€</p>
+                        </div>
+                    </div>
+
+                    <div class="petal" data-project="baserriberri">
+                        <h4>💼 Take Off Pro (Erasmus+ KA1)</h4>
+                        <div class="petal-info">
+                            <div class="petal-badge">1-2 mois · 18-25 ans</div>
+                            <p><strong>Format :</strong> Individuel</p>
+                            <p><strong>Objectif :</strong> Stage en Europe dans des secteurs prédéfinis (écoconstruction, tourisme...)</p>
+                            <p><strong>Financement :</strong> Frais couverts + Bourse Erasmus+ + 50€ adhésion</p>
+                            <p style="margin-top: 0.5rem; font-size: 0.9rem;">✓ Aides CEJ, PACEA, ARE maintenues</p>
+                        </div>
+                    </div>
+
+                    <div class="petal" data-project="lanean">
+                        <h4>🌏 Service Civique à l'International</h4>
+                        <div class="petal-info">
+                            <div class="petal-badge">6-12 mois · 16-25 ans</div>
+                            <p><strong>Format :</strong> Individuel ou binôme</p>
+                            <p><strong>Objectif :</strong> S'engager en autonomie dans le monde entier</p>
+                            <p><strong>Financement :</strong> Indemnité unique ~550€/mois</p>
+                            <p style="margin-top: 0.5rem; font-size: 0.9rem;">⚠️ Aides ARE, CEJ et PACEA suspendues</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🤝 Nos Partenaires Opérateurs</h3>
+                <div class="detail-grid">
+                    <div class="detail-card" style="border-color: #f39200;">
+                        <h4>Pistes Solidaires</h4>
+                        <ul class="detail-list">
+                            <li>Préparation : Admin, Logistique, Linguistique</li>
+                            <li>Mobilité : Départ organisé & Tutorat sur place</li>
+                            <li>Outil Jeune : Appli "Roaming4U" (Suivi Life Skills)</li>
+                        </ul>
+                        <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-muted);">📍 Pau · ☎️ +33 5 59 84 92 00</p>
+                    </div>
+                    <div class="detail-card" style="border-color: #95c11f;">
+                        <h4>Eurasia Net</h4>
+                        <ul class="detail-list">
+                            <li>Accompagnement CES & Service Civique</li>
+                            <li>Expertise internationale</li>
+                            <li>Support personnalisé</li>
+                        </ul>
+                        <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-muted);">📍 Marseille</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🏆 Valorisation : LS4YOU & Emploi</h3>
+                <div style="background: rgba(255, 255, 255, 0.05); padding: 2rem; border-radius: 16px; border: 2px solid var(--node-color);">
+                    <ul class="detail-list">
+                        <li><strong>Bilan au retour</strong> - Entretien de débriefing pour analyser l'expérience</li>
+                        <li><strong>Traduction des compétences</strong> - Mise à jour du CV avec les nouvelles compétences acquises</li>
+                        <li><strong>Projection vers l'emploi</strong> - Accompagnement à l'insertion professionnelle</li>
+                        <li><strong>Plateforme LS4YOU</strong> - Outil de valorisation des Life Skills développées</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="detail-section" style="background: linear-gradient(135deg, rgba(40, 151, 213, 0.1) 0%, rgba(149, 193, 31, 0.1) 100%); padding: 2rem; border-radius: 16px; text-align: center;">
+                <p style="font-size: 1.2rem; font-style: italic; color: var(--text-light); margin-bottom: 1rem;">
+                    "L'horizon est vaste. Votre histoire n'attend que vous."
+                </p>
+                <p style="color: var(--text-muted);">
+                    🌍 European Youth Portal · Explorez des milliers d'opportunités
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-moblocale" style="--node-color: #f39200; --node-glow: rgba(243, 146, 0, 0.4);">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('moblocale')">×</button>
+            <div class="modal-header">
+                <div class="modal-title">🚗 Mobilité Locale</div>
+                <div class="modal-subtitle">Chaîne d'accompagnement pour lever les freins au permis et aux déplacements quotidiens</div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🔄 Les 4 Étapes</h3>
+                <div class="flow-diagram" style="flex-direction: column;">
+                    <div class="flow-step" style="width: 100%;">
+                        <div class="flow-number">1</div>
+                        <h4>Repérage & Diagnostic</h4>
+                        <p><strong>Rôle du Conseiller</strong></p>
+                        <p style="margin-top: 0.5rem;">Le conseiller évalue l'autonomie du jeune (Permis ? Véhicule ? Peur de conduire ? Problème de code ?)</p>
+                        <p style="margin-top: 0.5rem; color: var(--node-color);"><strong>Outil Clé :</strong> Diag Mobilités 360°</p>
+                    </div>
+                    <div class="flow-step" style="width: 100%;">
+                        <div class="flow-number">2</div>
+                        <h4>Préparation & Ateliers</h4>
+                        <p><strong>Webinaires & Collectifs</strong></p>
+                        <ul class="detail-list">
+                            <li>Animation des modules pour préparer le jeune</li>
+                            <li>Atelier "Je me déplace"</li>
+                            <li>Atelier "Prép' Code & Conduite"</li>
+                        </ul>
+                    </div>
+                    <div class="flow-step" style="width: 100%;">
+                        <div class="flow-number">3</div>
+                        <h4>Gestion & Financements</h4>
+                        <p><strong>Partenariats Institutionnels Externes</strong></p>
+                        <p style="margin-top: 0.5rem;">Montage des dossiers d'aides financières et activation des partenariats techniques</p>
+                    </div>
+                    <div class="flow-step" style="width: 100%;">
+                        <div class="flow-number">4</div>
+                        <h4>Relais Territoriaux</h4>
+                        <p><strong>Maillage & Proximité</strong></p>
+                        <p style="margin-top: 0.5rem;">Les référents de territoire s'assurent que les solutions sont accessibles partout (du littoral à l'intérieur)</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🤝 Partenaires Institutionnels</h3>
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>SMPBA</h4>
+                        <p>Syndicat Mobilités Pays Basque Adour</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Région Nouvelle-Aquitaine</h4>
+                        <p>Aide Permis</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Auto-Écoles Partenaires</h4>
+                        <p>Réseau conventionné</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Département 64</h4>
+                        <p>Aides Sociales</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>📍 Référents Territoriaux</h3>
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>BAB Nord</h4>
+                        <p style="color: var(--text-muted);">À définir</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>BAB Sud</h4>
+                        <p><strong>Mélissa</strong></p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Sud Pays Basque</h4>
+                        <p><strong>Cathy, Julie</strong></p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Pays Basque Intérieur</h4>
+                        <p><strong>Alain</strong></p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🛠️ Outils & Ressources</h3>
+                <div class="detail-grid">
+                    <div class="detail-card">
+                        <h4>Book Mobilités</h4>
+                        <p>Guide complet des solutions mobilité</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>🧭 Diag Mobilités 360°</h4>
+                        <p>Outil de diagnostic personnalisé pour explorer tous les types de mobilité</p>
+                        <a href="https://mlpb-tools.github.io/diagmob360/" target="_blank" style="display: inline-block; margin-top: 1rem; padding: 0.5rem 1rem; background: var(--node-color); color: white; text-decoration: none; border-radius: 8px; font-weight: 600;">Accéder au diagnostic</a>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Ateliers webinaires</h4>
+                        <p>Modules de formation à distance</p>
+                    </div>
+                    <div class="detail-card">
+                        <h4>Tutos & Logigrammes</h4>
+                        <p>Documentation et parcours types</p>
+                    </div>
+                </div>
+                <p style="margin-top: 1.5rem; text-align: center; color: var(--text-muted);">
+                    <strong>Propositions :</strong> Échanges de pratiques dédiés · Aides au permis : Gestion internalisée par territoire
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal-projets" style="--node-color: #d60b52; --node-glow: rgba(214, 11, 82, 0.4);">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeModal('projets')">×</button>
+            <div class="modal-header">
+                <div class="modal-title">🌸 La Marguerite des Projets Européens</div>
+                <div class="modal-subtitle">Gestion coordonnée des financements européens</div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🎯 Cœur de la Marguerite : Pilotage & Coordination</h3>
+                <div style="background: rgba(255, 255, 255, 0.05); padding: 2rem; border-radius: 16px; border: 2px solid var(--node-color); text-align: center;">
+                    <p style="font-size: 1.2rem; margin-bottom: 1rem;"><strong>Objectif :</strong> Vue d'ensemble et arbitrage budgétaire</p>
+                    <p style="color: var(--text-muted);"><strong>Action clé :</strong> Réaffectation des reliquats vers le budget global</p>
+                    <p style="margin-top: 1rem; color: var(--text-muted);"><strong>Acteurs transversaux :</strong> Équipe de direction / Coordination MLPB</p>
+                </div>
+            </div>
+
+            <div class="detail-section">
+                <h3>🌸 Les 4 Pétales</h3>
+                <div class="petal-grid">
+                    <!-- Pétale 1: BASERRIBERRI -->
+                    <div class="petal" data-project="baserriberri">
+                        <h4>BASERRIBERRI (POCTEFA)</h4>
+                        <div class="petal-info">
+                            <div class="petal-badge">Fin : Juin 2026</div>
+                            <p><strong>RH :</strong> Zigor (temps affecté restant)</p>
+                            <p><strong>Budget :</strong> Reliquat de 26 000 € à flécher vers le budget global</p>
+                            <div style="margin-top: 1rem;">
+                                <strong style="color: var(--petal-color);">Actions Prioritaires :</strong>
+                                <ul class="detail-list">
+                                    <li>Actions "Jeunes" : Découverte du projet</li>
+                                    <li>Focus : Métiers du patrimoine et de la frontière</li>
+                                    <li>19 Mars : Journée transfrontalière de la jeunesse</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pétale 2: LANEAN -->
+                    <div class="petal" data-project="lanean">
+                        <h4>LANEAN (POCTEFA)</h4>
+                        <div class="petal-info">
+                            <div class="petal-badge">Fin : Mai 2029</div>
+                            <p><strong>RH :</strong> Départ de Lucile Lorfevre → Nouvelle solution "Le Trident" : Béa + Isa O + Marlène</p>
+                            <div style="margin-top: 1rem;">
+                                <strong style="color: var(--petal-color);">Actions & Outils :</strong>
+                                <ul class="detail-list">
+                                    <li>Fléchage : Emploi</li>
+                                    <li>Analyses : Budget et Plan de Communication</li>
+                                    <li>Outils numériques : Bixoko, Waze</li>
+                                    <li>Site Web : Création/Mise à jour trilingue</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pétale 3: ROAMING & TAKE OFF PRO -->
+                    <div class="petal" data-project="roaming">
+                        <h4>ROAMING & TAKE OFF PRO</h4>
+                        <div class="petal-info">
+                            <div class="petal-badge">ROAMING (FSE+, 2026)</div>
+                            <div class="petal-badge">TAKE OFF PRO (Erasmus+ KA1, 2028)</div>
+                            <p><strong>Objectif Principal :</strong> Diffusion interne MLPB</p>
+                            <div style="margin-top: 1rem;">
+                                <strong style="color: var(--petal-color);">Équipe Relais Territoriaux :</strong>
+                                <ul class="detail-list">
+                                    <li>Mélissa</li>
+                                    <li>Pauline</li>
+                                    <li>Alain</li>
+                                    <li>Zigor</li>
+                                </ul>
+                            </div>
+                            <p style="margin-top: 1rem;"><strong>Mission :</strong> Mobilisation de l'équipe pour ancrer les projets sur le terrain</p>
+                        </div>
+                    </div>
+
+                    <!-- Pétale 4: LS4YOU -->
+                    <div class="petal" data-project="ls4you">
+                        <h4>LS4YOU (Erasmus+ KA2)</h4>
+                        <div class="petal-info">
+                            <div class="petal-badge">Fin : Juin 2026</div>
+                            <p><strong>Équipe Projet :</strong> Maiwenn, Pauline, Alain, Zigor</p>
+                            <div style="margin-top: 1rem;">
+                                <strong style="color: var(--petal-color);">Actions Clés :</strong>
+                                <ul class="detail-list">
+                                    <li>Déploiement de la plateforme</li>
+                                    <li>Déploiement sur les territoires</li>
+                                </ul>
+                            </div>
+                            <div style="margin-top: 1rem;">
+                                <strong style="color: var(--petal-color);">Gouvernance & Clôture :</strong>
+                                <ul class="detail-list">
+                                    <li>Comité mensuel de mise à jour</li>
+                                    <li>Organisation de l'événement final</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Draw connections between nodes
+        function drawConnections() {
+            const svg = document.getElementById('connectionsCanvas');
+            const nodes = document.querySelectorAll('.node');
+            
+            // Clear existing connections
+            svg.innerHTML = '';
+            
+            // Define connections (node indices)
+            const connections = [
+                [0, 1], // Philosophie -> Bilan
+                [0, 3], // Philosophie -> CAP 2026
+                [1, 2], // Bilan -> Animation
+                [2, 3], // Animation -> CAP 2026
+                [3, 4], // CAP 2026 -> Mobilité Int
+                [3, 5], // CAP 2026 -> Mobilité Locale
+                [4, 6], // Mobilité Int -> Projets
+                [5, 6], // Mobilité Locale -> Projets
+            ];
+            
+            connections.forEach(([from, to]) => {
+                const fromNode = nodes[from];
+                const toNode = nodes[to];
+                
+                if (!fromNode || !toNode) return;
+                
+                const fromRect = fromNode.getBoundingClientRect();
+                const toRect = toNode.getBoundingClientRect();
+                const svgRect = svg.getBoundingClientRect();
+                
+                const x1 = fromRect.left + fromRect.width / 2 - svgRect.left;
+                const y1 = fromRect.top + fromRect.height / 2 - svgRect.top;
+                const x2 = toRect.left + toRect.width / 2 - svgRect.left;
+                const y2 = toRect.top + toRect.height / 2 - svgRect.top;
+                
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                const midX = (x1 + x2) / 2;
+                const midY = (y1 + y2) / 2;
+                const d = `M ${x1} ${y1} Q ${midX} ${midY - 50} ${x2} ${y2}`;
+                
+                path.setAttribute('d', d);
+                path.setAttribute('class', 'connection-line');
+                svg.appendChild(path);
+            });
+        }
+        
+        // Modal functions
+        function openModal(type) {
+            const modal = document.getElementById(`modal-${type}`);
+            if (modal) {
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+        
+        function closeModal(type) {
+            const modal = document.getElementById(`modal-${type}`);
+            if (modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        }
+        
+        // Add click listeners to nodes
+        document.querySelectorAll('.node').forEach(node => {
+            node.addEventListener('click', () => {
+                const type = node.getAttribute('data-type');
+                openModal(type);
+            });
+        });
+        
+        // Close modal on backdrop click
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    const type = modal.id.replace('modal-', '');
+                    closeModal(type);
+                }
+            });
+        });
+        
+        // Close modal on ESC key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal.active').forEach(modal => {
+                    const type = modal.id.replace('modal-', '');
+                    closeModal(type);
+                });
+            }
+        });
+        
+        // Initialize
+        window.addEventListener('load', () => {
+            drawConnections();
+        });
+        
+        window.addEventListener('resize', () => {
+            drawConnections();
+        });
+    </script>
+</body>
+</html>
